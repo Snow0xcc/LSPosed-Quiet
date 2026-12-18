@@ -28,7 +28,7 @@ plugins {
     alias(libs.plugins.lsplugin.resopt)
 }
 
-val moduleName = "LSPosed"
+val moduleName = "LSPosed-Quiet"
 val moduleBaseId = "lsposed"
 val authors = "LSPosed Developers"
 
