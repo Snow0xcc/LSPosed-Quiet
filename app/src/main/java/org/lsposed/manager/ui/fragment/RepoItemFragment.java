@@ -150,6 +150,8 @@ public class RepoItemFragment extends BaseFragment implements RepoLoader.RepoLis
             if (!safeNavigate(R.id.action_repo_item_fragment_to_repo_fragment)) {
                 safeNavigate(R.id.repo_nav);
             }
+        } else if (!module.releasesLoaded) {
+            RepoLoader.getInstance().loadRemoteReleases(module.getName());
         }
     }
 
@@ -255,6 +257,15 @@ public class RepoItemFragment extends BaseFragment implements RepoLoader.RepoLis
         var repoLoader = RepoLoader.getInstance();
         if (releaseAdapter != null) {
             runAsync(releaseAdapter::loadItems);
+        }
+        if (binding != null) {
+            runOnUiThread(() -> {
+                for (var fragment : getChildFragmentManager().getFragments()) {
+                    if (fragment instanceof ReadmeFragment) {
+                        ((ReadmeFragment) fragment).renderReadme();
+                    }
+                }
+            });
         }
         if ((repoLoader.getReleases(module.getName()) != null ? repoLoader.getReleases(module.getName()).size() : 1) == 1) {
             showHint(R.string.module_release_no_more, true);
@@ -420,8 +431,10 @@ public class RepoItemFragment extends BaseFragment implements RepoLoader.RepoLis
                     return !(name != null && name.startsWith("snapshot")) && !(name != null && name.startsWith("nightly"));
                 }).collect(Collectors.toList()) : null;
             } else tmpList = releases;
+            if (tmpList == null) tmpList = new ArrayList<>();
+            List<Release> finalTmpList = tmpList;
             runOnUiThread(() -> {
-                items = tmpList;
+                items = finalTmpList;
                 notifyDataSetChanged();
             });
         }
@@ -603,6 +616,13 @@ public class RepoItemFragment extends BaseFragment implements RepoLoader.RepoLis
     public static class ReadmeFragment extends BorderFragment {
         ItemRepoReadmeBinding binding;
 
+        void renderReadme() {
+            var parent = getParentFragment();
+            if (binding == null || !(parent instanceof RepoItemFragment)) return;
+            var repoItemFragment = (RepoItemFragment) parent;
+            repoItemFragment.renderGithubMarkdown(binding.readme, repoItemFragment.module.getReadmeHTML());
+        }
+
         @Nullable
         @Override
         public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -613,9 +633,8 @@ public class RepoItemFragment extends BaseFragment implements RepoLoader.RepoLis
                 }
                 return null;
             }
-            var repoItemFragment = (RepoItemFragment) parent;
             binding = ItemRepoReadmeBinding.inflate(getLayoutInflater(), container, false);
-            repoItemFragment.renderGithubMarkdown(binding.readme, repoItemFragment.module.getReadmeHTML());
+            renderReadme();
             borderView = binding.scrollView;
             return binding.getRoot();
         }

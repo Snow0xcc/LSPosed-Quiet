@@ -34,6 +34,7 @@ import org.lsposed.lspd.hooker.HandleSystemServerProcessHooker;
 import org.lsposed.lspd.hooker.LoadedApkCtorHooker;
 import org.lsposed.lspd.hooker.LoadedApkCreateCLHooker;
 import org.lsposed.lspd.hooker.OpenDexFileHooker;
+import org.lsposed.lspd.hooker.StackTraceFilterHooker;
 import org.lsposed.lspd.impl.LSPosedContext;
 import org.lsposed.lspd.impl.LSPosedHelper;
 import org.lsposed.lspd.service.ILSPApplicationService;
@@ -49,6 +50,12 @@ public class Startup {
     private static void startBootstrapHook(boolean isSystem) {
         Utils.logD("startBootstrapHook starts: isSystem = " + isSystem);
         LSPosedHelper.hookMethod(CrashDumpHooker.class, Thread.class, "dispatchUncaughtException", Throwable.class);
+        try {
+            LSPosedHelper.hookMethod(StackTraceFilterHooker.class, Throwable.class, "getStackTrace");
+            LSPosedHelper.hookMethod(StackTraceFilterHooker.class, Thread.class, "getStackTrace");
+            LSPosedHelper.hookMethod(StackTraceFilterHooker.class, Thread.class, "getAllStackTraces");
+        } catch (Throwable ignored) {
+        }
         if (isSystem) {
             LSPosedHelper.hookAllMethods(HandleSystemServerProcessHooker.class, ZygoteInit.class, "handleSystemServerProcess");
         } else {
